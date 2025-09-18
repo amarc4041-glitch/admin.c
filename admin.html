@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raja Luck - Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    body{font-family:'Inter',sans-serif;background:linear-gradient(135deg,#f0f4ff,#e0e7ff);margin:0;padding:0;}
+    .container{max-width:500px;margin:0 auto;padding:2rem;}
+    .card{background:white;border-radius:1.5rem;padding:1.5rem;margin-bottom:1.5rem;box-shadow:0 4px 20px rgba(0,0,0,0.1);}
+    .btn{padding:0.75rem 1.5rem;border-radius:1rem;font-weight:600;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:0.5rem;margin-top:0.5rem;}
+    .btn-primary{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:white;}
+    .btn-danger{background:linear-gradient(90deg,#ef4444,#f87171);color:white;}
+    .hidden{display:none;}
+    .input-box{width:100%;padding:0.75rem;border-radius:1rem;border:1px solid #ccc;margin-top:0.5rem;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login Card -->
+    <div id="auth-card" class="card text-center">
+      <h2 class="text-2xl font-bold mb-4">Admin Login</h2>
+      <input type="password" id="admin-pass" class="input-box" placeholder="Enter password">
+      <button id="login-btn" class="btn btn-primary w-full">Login</button>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" class="hidden">
+      <div class="card">
+        <h2 class="text-xl font-bold mb-4">Add Channel / Task</h2>
+        <input type="text" id="channel-name" class="input-box" placeholder="Channel Name">
+        <input type="url" id="channel-link" class="input-box" placeholder="Channel Link">
+        <button id="add-btn" class="btn btn-primary w-full">Add</button>
+      </div>
+
+      <div class="card">
+        <h2 class="text-xl font-bold mb-4">All Channels / Tasks</h2>
+        <div id="list-channels"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+  <script>
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwJoR_DOMN9Q7oxHiiD1WAbQPBw2dPUdc",
+      authDomain: "ayush-ff88b.firebaseapp.com",
+      databaseURL: "https://ayush-ff88b-default-rtdb.firebaseio.com",
+      projectId: "ayush-ff88b",
+      storageBucket: "ayush-ff88b.appspot.com",
+      messagingSenderId: "494530357079",
+      appId: "1:494530357079:web:06073f4585e06d72960012"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Admin Password
+    const ADMIN_PASS = "PRO99";
+
+    const loginBtn = document.getElementById('login-btn');
+    const adminPassInput = document.getElementById('admin-pass');
+    const authCard = document.getElementById('auth-card');
+    const adminPanel = document.getElementById('admin-panel');
+
+    loginBtn.addEventListener('click', () => {
+      if (adminPassInput.value === ADMIN_PASS) {
+        authCard.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+        loadChannels();
+      } else {
+        alert('Wrong Password');
+      }
+    });
+
+    // Add Channel
+    const addBtn = document.getElementById('add-btn');
+    const nameInput = document.getElementById('channel-name');
+    const linkInput = document.getElementById('channel-link');
+    const listDiv = document.getElementById('list-channels');
+
+    addBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      const link = linkInput.value.trim();
+      if (!name || !link) {
+        alert("Enter both name and link");
+        return;
+      }
+      const newKey = db.ref('channels').push().key;
+      db.ref('channels/' + newKey).set({
+        name: name,
+        link: link
+      }).then(() => {
+        nameInput.value = "";
+        linkInput.value = "";
+        loadChannels();
+      });
+    });
+
+    // Load Channels
+    function loadChannels() {
+      listDiv.innerHTML = "";
+      db.ref('channels').once('value', snapshot => {
+        snapshot.forEach(child => {
+          const data = child.val();
+          const key = child.key;
+          const div = document.createElement('div');
+          div.className = "p-3 border rounded-lg flex justify-between items-center mb-2";
+          div.innerHTML = `
+            <span class="font-semibold">${data.name}</span>
+            <div>
+              <a href="${data.link}" target="_blank" class="text-blue-500 mr-3"><i class="fas fa-external-link-alt"></i></a>
+              <button class="btn btn-danger text-sm px-3 py-1" onclick="deleteChannel('${key}')">Delete</button>
+            </div>
+          `;
+          listDiv.appendChild(div);
+        });
+      });
+    }
+
+    // Delete Channel
+    function deleteChannel(id) {
+      db.ref('channels/' + id).remove().then(() => {
+        loadChannels();
+      });
+    }
+  </script>
+</body>
+          </html>
